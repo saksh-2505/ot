@@ -1,0 +1,160 @@
+======================================================================
+#SIMPLEX
+
+A = [1, 2;
+    3, 2];
+b = [8;
+    12];
+c = [3, 5];
+
+[m, n] = size(A); 
+A = [A eye(m)];
+c = [c zeros(1, m)];
+
+tableau = [A, b;
+          -c, 0];
+while true
+    if all(tableau(end, 1: end-1) >= 0)
+        break;
+    end
+    [~, pivotCol] = min(tableau(end, 1: end-1));
+    ratios = inf(m, 1);
+    for i = 1:m 
+        if tableau(i, pivotCol) > 0
+            ratios(i) = tableau(i, end)/tableau(i, pivotCol);
+        end
+    end
+    [~, pivotRow] = min(ratios);
+    
+    pivotEle = tableau(pivotRow, pivotCol);
+    tableau(pivotRow, :) = tableau(pivotRow, :)/pivotEle;
+    
+    for i = 1:m+1
+        if i ~= pivotRow
+            tableau(i,:) = tableau(i,:) - tableau(i, pivotCol) * tableau(pivotRow,:);
+        end
+    end
+end
+
+tableau
+
+======================================================================
+#STEEPEST DESCENT
+
+f = @(x1,x2)x1.^2 + 2*x2.^2;
+grad_f = @(x1,x2)[2*x1;4*x2];
+x = [3;3];
+max_iter = 100;
+alpha = 0.1;
+tol = 1e-6;
+
+for iter = 1 : max_iter
+    gradient = grad_f(x(1),x(2));
+    if norm(gradient) < tol
+        disp('Converged');
+        break;
+    end
+    x = x - alpha*gradient;
+    disp(x);
+end
+
+======================================================================
+#LEAST COST
+
+cost = [2, 3, 1;
+    5, 4, 8;
+    5, 6, 8];
+supply = [20, 30, 25];
+demand = [10; 25; 40];
+
+[m,n] = size(cost);
+alloc = zeros(m,n);
+
+s = supply;
+d = demand;
+
+while any(s > 0) && any(d > 0)
+    mincost = inf;
+    for i = 1:m
+        for j = 1:n
+            if s(i)>0 && d(j)>0
+                if cost(i,j) < mincost
+                    mincost = cost(i,j);
+                    row = i;
+                    col = j;
+                end
+            end
+        end
+    end
+    x = min(s(row), d(col));
+    alloc(row, col) = x;
+    s(row) = s(row)-x;
+    d(col) = d(col)-x;
+end
+
+total_cost = sum(sum(alloc.*cost));
+disp(alloc);
+disp(total_cost);
+
+======================================================
+
+M = 10000; 
+
+% Max Z = 3x1 + 2x2
+% x1 + x2 = 4
+% x1 + 2x2 <= 6
+
+A = [1 1 0 1;1 2 1 0];   
+
+B = [4;6];        
+
+C = [3 2 0 -M]; 
+
+T = [A B];
+T = [T; -C 0];  
+
+while true   
+    [rows, cols] = size(T);
+
+    last = T(rows, 1:cols-1);
+    min_val = min(last);
+
+    if min_val >= 0
+        break; 
+    else
+        pivot_col = find(last == min_val,1);
+
+        ratios = inf(size(B));
+
+        for i = 1:size(T,1)-1
+            if T(i,pivot_col) > 0
+                ratios(i) = T(i,end) / T(i,pivot_col);
+            else
+                ratios(i) = inf;
+            end
+        end
+
+        [~, pivot_row] = min(ratios);
+
+        pivot = T(pivot_row,pivot_col);
+
+        if pivot ~= 0
+            T(pivot_row,:) = T(pivot_row,:) / pivot;
+        end
+
+        for i = 1:size(T,1)
+            if i ~= pivot_row
+                factor = T(i,pivot_col);
+                T(i,:) = T(i,:) - factor * T(pivot_row,:);
+            end
+        end
+
+    end
+end
+
+disp('Final Tableau:');
+disp(T);
+
+varValues = T(1:end-1,end);
+disp(varValues)
+
